@@ -139,6 +139,6 @@ struct Palette: Equatable {
         let k = Double(n * n)
         if top.w > k * 0.004 { accent = color(top.r / top.w, top.g / top.w, top.b / top.w) { (min(0.72, max(0.42, $0)), max(0.92, $1)) } }
         glow = color(mean.0 / k, mean.1 / k, mean.2 / k) { (min(0.7, $0), min(0.62, max(0.3, $1))) }
-        ground = color(mean.0 / k, mean.1 / k, mean.2 / k) { (min(0.6, $0), 0.13) }
+        ground = color(mean.0 / k, mean.1 / k, mean.2 / k) { s, _ in (min(0.6, s), 0.13) }
     }
 }
