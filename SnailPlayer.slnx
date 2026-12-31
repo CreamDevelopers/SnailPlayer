@@ -1,0 +1,14 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/SnailPlayer.Interop/SnailPlayer.Interop.csproj" />
+    <Project Path="src/SnailPlayer.Core/SnailPlayer.Core.csproj" />
+    <Project Path="src/SnailPlayer.App/SnailPlayer.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SnailPlayer.Core.Tests/SnailPlayer.Core.Tests.csproj" />
+    <Project Path="tests/SnailPlayer.Interop.Tests/SnailPlayer.Interop.Tests.csproj" />
+  </Folder>
+</Solution>

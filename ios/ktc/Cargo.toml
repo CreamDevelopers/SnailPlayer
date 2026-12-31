@@ -1,0 +1,18 @@
+[package]
+name = "snailktc"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "C interface to the KTC reference decoder for SnailPlayer on iOS"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+ktc = { git = "https://github.com/KEITO00/ktc", rev = "65fd716beb61fa1f9ba97ab97d4808dc2b9cd3c1" }
+
+[profile.release]
+opt-level = 3
+codegen-units = 1
+lto = true
+panic = "unwind"

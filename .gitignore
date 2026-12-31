@@ -1,0 +1,15 @@
+bin/
+obj/
+out/
+.vs/
+*.user
+# ビルド済みエンジン (build/get-engine.ps1 で取得)
+native/bin/
+native/plugins/
+# iOS
+ios/libs/
+ios/build/
+ios/*.xcodeproj/
+ios/Core/.build/
+ios/ktc/target/
+ios/fixtures/

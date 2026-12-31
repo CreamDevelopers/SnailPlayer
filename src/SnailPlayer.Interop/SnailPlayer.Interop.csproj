@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>SnailPlayer.Interop</RootNamespace>
+    <Description>Managed binding for yks_engine.dll (SnailPlayer playback engine).</Description>
+  </PropertyGroup>
+
+  <!-- Native runtime files from build/get-engine.ps1, copied to every consumer's output. -->
+  <PropertyGroup>
+    <YksNativeDir>$(MSBuildThisFileDirectory)..\..\native\bin\</YksNativeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(YksNativeDir)yks_engine.dll;$(YksNativeDir)wasmtime.dll;$(YksNativeDir)ktc.wasm;$(YksNativeDir)yks-plugin-host.exe;$(YksNativeDir)avutil-*.dll;$(YksNativeDir)swresample-*.dll;$(YksNativeDir)swscale-*.dll;$(YksNativeDir)avcodec-*.dll;$(YksNativeDir)avformat-*.dll"
+          Condition="Exists('$(YksNativeDir)yks_engine.dll')"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+</Project>
