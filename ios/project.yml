@@ -1,0 +1,88 @@
+name: SnailPlayer
+options:
+  bundleIdPrefix: io.github.creamdevelopers
+  deploymentTarget: { iOS: "17.0" }
+  developmentLanguage: ja
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+packages:
+  SnailCore: { path: Core }
+targets:
+  SnailPlayer:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: ../src/SnailPlayer.App/Assets/Fonts/NotoSansJP.ttf
+        buildPhase: resources
+    dependencies:
+      - package: SnailCore
+      - framework: libs/SnailCodecs.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.creamdevelopers.snailplayer
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ARCHS: arm64
+        SWIFT_OPTIMIZATION_LEVEL[config=Release]: -O
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleDisplayName: SnailPlayer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ja
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: { UIColorName: Launch }
+        UIBackgroundModes: [audio]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CADisableMinimumFrameDurationOnPhone: true
+        UIAppFonts: [NotoSansJP.ttf]
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        ITSAppUsesNonExemptEncryption: false
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: io.github.keito00.kt3
+            UTTypeDescription: KT3
+            UTTypeConformsTo: [public.audio]
+            UTTypeTagSpecification: { public.filename-extension: [kt3] }
+          - UTTypeIdentifier: io.github.keito00.kt4
+            UTTypeDescription: KT4
+            UTTypeConformsTo: [public.movie]
+            UTTypeTagSpecification: { public.filename-extension: [kt4] }
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: KT3 / KT4
+            LSHandlerRank: Default
+            CFBundleTypeRole: Viewer
+            LSItemContentTypes: [io.github.keito00.kt3, io.github.keito00.kt4]
+          - CFBundleTypeName: 音楽
+            LSHandlerRank: Alternate
+            CFBundleTypeRole: Viewer
+            LSItemContentTypes: [public.audio, public.movie]
+  SnailPlayerTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [{ path: AppTests, excludes: [Fixtures] }]
+    dependencies: [{ target: SnailPlayer }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, ARCHS: arm64 } }
+  SnailPlayerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: SnailPlayer }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES, ARCHS: arm64 } }
+schemes:
+  SnailPlayer:
+    build: { targets: { SnailPlayer: all, SnailPlayerTests: [test], SnailPlayerUITests: [test] } }
+    run: { config: Debug }
+    test: { config: Debug, targets: [SnailPlayerTests, SnailPlayerUITests] }
+    archive: { config: Release }

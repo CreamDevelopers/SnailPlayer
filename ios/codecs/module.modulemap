@@ -1,0 +1,5 @@
+module SnailCodecs {
+    header "snail_ktc.h"
+    header "snail_vp9.h"
+    export *
+}

@@ -15,10 +15,110 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: KTC decoder
-        if: always()
         run: cargo test --release
         working-directory: ios/ktc
       - name: Player logic
         if: always()
         run: swift test
         working-directory: ios/Core
+
+  libs:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: |
+            ios/libs
+            ios/fixtures
+          key: libs-${{ hashFiles('ios/scripts/**', 'ios/codecs/**', 'ios/ktc/**', 'ios/AppTests/Fixtures/**') }}
+      - name: Codecs
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: ios/scripts/libs.sh
+      - name: Songs for the tests
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cd ios/ktc
+          cargo run --release --example tone -- /tmp/a.ktc 20 0
+          cargo run --release --example tone -- /tmp/b.ktc 20 1
+          python3 ../scripts/kt.py .. ../fixtures /tmp/a.ktc /tmp/b.ktc
+          ls -la ../fixtures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libs
+          path: |
+            ios/libs
+            ios/fixtures
+          retention-days: 3
+
+  test:
+    needs: libs
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ["iPhone", "iPad"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: libs, path: ios }
+      - name: Project
+        run: |
+          which xcodegen || brew install xcodegen
+          cd ios && xcodegen
+      - name: Tests on a simulated ${{ matrix.device }}
+        run: |
+          cd ios
+          id=$(python3 scripts/simulator.py "${{ matrix.device }}")
+          xcrun simctl boot "$id" || true
+          xcrun simctl bootstatus "$id" -b
+          mkdir -p build
+          set -o pipefail
+          TEST_RUNNER_SNAIL_SONGS="$PWD/fixtures" xcodebuild test -project SnailPlayer.xcodeproj -scheme SnailPlayer \
+            -destination "platform=iOS Simulator,id=$id" -resultBundlePath build/result.xcresult -parallel-testing-enabled NO \
+            2>&1 | tee build/test.log | grep -E --line-buffered "error:|warning: .*App/|Test Case|SNAIL|\*\* |Fatal|crash" 
+      - name: Pictures
+        if: always()
+        run: |
+          cd ios
+          mkdir -p build/raw build/shots
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/raw || true
+          python3 scripts/shots.py build/raw build/shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ matrix.device }}
+          path: |
+            ios/build/shots
+            ios/build/test.log
+          retention-days: 14
+
+  ipa:
+    needs: libs
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: libs, path: ios }
+      - name: App for iPhone and iPad, unsigned
+        run: |
+          which xcodegen || brew install xcodegen
+          cd ios && xcodegen && mkdir -p build
+          set -o pipefail
+          xcodebuild build -project SnailPlayer.xcodeproj -scheme SnailPlayer -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION=${{ github.run_number }} 2>&1 | tee build/ipa.log | grep -E "error:|warning: .*App/|\*\* "
+          mkdir -p build/ipa/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/SnailPlayer.app build/ipa/Payload/
+          (cd build/ipa && zip -qry ../SnailPlayer.ipa Payload)
+          plutil -p build/ipa/Payload/SnailPlayer.app/Info.plist
+          lipo -info build/ipa/Payload/SnailPlayer.app/SnailPlayer
+          ls -la build/SnailPlayer.ipa build/ipa/Payload/SnailPlayer.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SnailPlayer-ipa
+          path: ios/build/SnailPlayer.ipa
+          retention-days: 90
