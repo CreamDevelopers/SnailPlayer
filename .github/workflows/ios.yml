@@ -32,27 +32,15 @@ jobs:
       - uses: actions/cache@v4
         id: cache
         with:
-          path: |
-            ios/libs
-            ios/fixtures
-          key: libs-${{ hashFiles('ios/scripts/**', 'ios/codecs/**', 'ios/ktc/**', 'ios/AppTests/Fixtures/**') }}
+          path: ios/libs
+          key: libs-${{ hashFiles('ios/scripts/libs.sh', 'ios/codecs/**', 'ios/ktc/src/**', 'ios/ktc/Cargo.toml') }}
       - name: Codecs
         if: steps.cache.outputs.cache-hit != 'true'
         run: ios/scripts/libs.sh
-      - name: Songs for the tests
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          cd ios/ktc
-          cargo run --release --example tone -- /tmp/a.ktc 20 0
-          cargo run --release --example tone -- /tmp/b.ktc 20 1
-          python3 ../scripts/kt.py .. ../fixtures /tmp/a.ktc /tmp/b.ktc
-          ls -la ../fixtures
       - uses: actions/upload-artifact@v4
         with:
           name: libs
-          path: |
-            ios/libs
-            ios/fixtures
+          path: ios/libs
           retention-days: 3
 
   test:
@@ -67,7 +55,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: libs, path: ios }
+        with: { name: libs, path: ios/libs }
+      - name: Songs for the tests
+        run: |
+          cd ios/ktc
+          cargo run --release --example tone -- /tmp/a.ktc 20 0
+          cargo run --release --example tone -- /tmp/b.ktc 20 1
+          python3 ../scripts/kt.py .. ../fixtures /tmp/a.ktc /tmp/b.ktc
+          ls -la ../fixtures
       - name: Project
         run: |
           which xcodegen || brew install xcodegen
@@ -106,7 +101,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: libs, path: ios }
+        with: { name: libs, path: ios/libs }
       - name: App for iPhone and iPad, unsigned
         run: |
           which xcodegen || brew install xcodegen
