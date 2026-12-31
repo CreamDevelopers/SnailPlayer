@@ -17,7 +17,7 @@ struct VideoView: UIViewRepresentable {
     func updateUIView(_ v: VideoLayerView, context: Context) {
         v.track = track
         v.time = time
-        v.display.videoGravity = fill ? .resizeAspectFill : .resizeAspect
+        v.fill = fill
     }
 
     static func dismantleUIView(_ v: VideoLayerView, coordinator: ()) { v.stop() }
@@ -34,6 +34,14 @@ final class VideoLayerView: UIView {
             setNeedsLayout()
         }
     }
+    /// Covers the whole view, cutting off what sticks out.
+    var fill = false {
+        didSet {
+            guard fill != oldValue else { return }
+            display.videoGravity = fill ? .resizeAspectFill : .resizeAspect
+            force = true // a paused picture has to be drawn again
+        }
+    }
     private var link: CADisplayLink?
     private var force = true
     private var format: CMFormatDescription?
@@ -42,6 +50,7 @@ final class VideoLayerView: UIView {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
+        clipsToBounds = true
         layer.addSublayer(display)
     }
     required init?(coder: NSCoder) { fatalError() }

@@ -10,7 +10,9 @@ struct StageView: View {
     @State private var touched = Date()
     @State private var card: Card?
     @AppStorage("showLyrics") private var showLyrics = true
-    @AppStorage("fillVideo") private var fillVideo = false
+    @AppStorage("fillVideo") private var fillVideo = true
+    /// The video covers the screen although it is upright.
+    @State private var expanded = false
 
     private struct Card: Identifiable {
         let id = UUID()
@@ -23,8 +25,8 @@ struct StageView: View {
             ZStack {
                 if player.current == nil {
                     Welcome(importing: $importing, panelOpen: $panelOpen)
-                } else if wide, let v = player.video, !v.isBroken {
-                    film(v, g.size)
+                } else if wide || expanded, let v = player.video, !v.isBroken {
+                    film(v, g.size, wide: wide)
                 } else if wide {
                     side(g.size)
                 } else {
@@ -55,19 +57,49 @@ struct StageView: View {
 
     // ---------------------------------------------------------------- a video over the whole screen
 
-    private func film(_ v: VideoTrack, _ size: CGSize) -> some View {
+    private var onPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    /// A phone turns to landscape for a wide video, even with its rotation locked.
+    private func expand(_ v: VideoTrack) {
+        touch()
+        if onPhone, v.size.width > v.size.height {
+            turn(.landscape) { expanded = true }
+        } else {
+            withAnimation(.easeInOut(duration: 0.3)) { expanded = true }
+        }
+    }
+
+    private func shrink(wide: Bool) {
+        touch()
+        withAnimation(.easeInOut(duration: 0.3)) { expanded = false }
+        if onPhone, wide { turn(.portrait) {} }
+    }
+
+    private func turn(_ to: UIInterfaceOrientationMask, otherwise: @escaping () -> Void) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) else { return otherwise() }
+        scene.requestGeometryUpdate(.iOS(interfaceOrientations: to)) { _ in DispatchQueue.main.async { otherwise() } }
+    }
+
+    private func film(_ v: VideoTrack, _ size: CGSize, wide: Bool) -> some View {
         ZStack(alignment: .bottom) {
             VideoView(track: v, time: { player.time }, fill: fillVideo).ignoresSafeArea()
                 .background(Color.black.opacity(0.55).ignoresSafeArea())
             Color.clear.contentShape(Rectangle()).ignoresSafeArea()
                 .onTapGesture { resting ? touch() : withAnimation(.easeInOut(duration: 0.25)) { resting = true } }
+                .gesture(MagnifyGesture().onEnded { if abs($0.magnification - 1) > 0.08 { fillVideo = $0.magnification > 1 } })
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     heading(size: 20)
                     Spacer()
+                    Tap(symbol: fillVideo ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward", label: fillVideo ? "映像の全体を見せる" : "映像を画面いっぱいにする", size: 18, on: false) { act { fillVideo.toggle() } }
+                    if !wide || onPhone {
+                        Tap(symbol: "arrow.down.right.and.arrow.up.left", label: "全画面をやめる", size: 17, on: false) { shrink(wide: wide) }
+                    }
                     corner
                 }
                 .opacity(resting ? 0 : 1)
+                .allowsHitTesting(!resting)
                 Spacer()
                 if showLyrics { LyricCaption(size: size.width > 1000 ? 34 : 25).padding(.bottom, 10).padding(.horizontal, 6) }
                 VStack(spacing: 0) {
@@ -133,6 +165,12 @@ struct StageView: View {
                 VideoView(track: film, time: { player.time })
                     .aspectRatio(film.size, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: size.height * (words ? 0.42 : 0.6))
+                    .contentShape(Rectangle())
+                    .onTapGesture { expand(film) }
+                    .overlay(alignment: .bottomTrailing) {
+                        Tap(symbol: "arrow.up.left.and.arrow.down.right", label: "映像を全画面にする", size: 17, on: false) { expand(film) }
+                            .shadow(color: .black.opacity(0.6), radius: 4)
+                    }
                     .padding(.top, words ? 0 : size.height * 0.1)
             } else {
                 cover
