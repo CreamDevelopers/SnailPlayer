@@ -81,6 +81,7 @@ final class AudioCore {
         }
         t.name = "SnailPlayer decoder"
         t.qualityOfService = .userInitiated
+        t.stackSize = 1 << 22
         t.start()
     }
 
@@ -182,6 +183,7 @@ final class AudioCore {
 
     func setLoop(_ l: LoopPoints?, token: Int) {
         job { [unowned self] in
+            guard loops[token] != l else { return }
             loops[token] = l
             guard let now = played ?? song, now.token == token else { return }
             open(now, at: position().time)
