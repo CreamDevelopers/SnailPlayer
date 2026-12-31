@@ -85,6 +85,14 @@ struct StageView: View {
         ZStack(alignment: .bottom) {
             VideoView(track: v, time: { player.time }, fill: fillVideo).ignoresSafeArea()
                 .background(Color.black.opacity(0.55).ignoresSafeArea())
+            // Reaches the very edges, below the home bar too.
+            LinearGradient(stops: [
+                .init(color: .black.opacity(resting ? 0 : 0.45), location: 0),
+                .init(color: .clear, location: 0.22),
+                .init(color: .clear, location: 0.45),
+                .init(color: .black.opacity(resting ? 0.35 : 0.72), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea().allowsHitTesting(false)
             Color.clear.contentShape(Rectangle()).ignoresSafeArea()
                 .onTapGesture { resting ? touch() : withAnimation(.easeInOut(duration: 0.25)) { resting = true } }
                 .gesture(MagnifyGesture().onEnded { if abs($0.magnification - 1) > 0.08 { fillVideo = $0.magnification > 1 } })
@@ -112,10 +120,6 @@ struct StageView: View {
             }
             .padding(.horizontal, Self.edge)
             .padding(.top, 14)
-            .background(alignment: .bottom) {
-                LinearGradient(colors: [.clear, .black.opacity(resting ? 0.35 : 0.72)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: size.height * 0.55).ignoresSafeArea().allowsHitTesting(false)
-            }
         }
     }
 
